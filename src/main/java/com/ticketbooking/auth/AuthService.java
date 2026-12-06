@@ -1,0 +1,112 @@
+package com.ticketbooking.auth;
+
+import com.ticketbooking.auth.dto.LoginRequest;
+import com.ticketbooking.auth.dto.RegisterRequest;
+import com.ticketbooking.auth.dto.TokenResponse;
+import com.ticketbooking.common.error.BusinessException;
+import com.ticketbooking.common.error.ErrorCode;
+import com.ticketbooking.common.security.JwtProperties;
+import com.ticketbooking.user.User;
+import com.ticketbooking.user.UserRepository;
+import java.time.Clock; 
+import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
+    private final UserRepository users;
+    private final RefreshTokenRepository refreshTokens;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+    private final JwtProperties props;
+    private final Clock clock; // dependency lấy giờ hiện tại, thay vì gọi Instant,now() làm vậy khi viết test tua được thời gian
+    /** Hash giả để so khi email không tồn tại → thời gian phản hồi như nhau, tránh dò email bằng timing. */
+    private final String dummyHash; // dependency tạo sẵn một bcrypt hash giả một lần ngay lúc khởi động
+
+    AuthService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
+                TokenService tokenService, JwtProperties props, Clock clock) {
+        this.users = users;
+        this.refreshTokens = refreshTokens;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+        this.props = props;
+        this.clock = clock;
+        this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
+    }
+
+    @Transactional
+    public TokenResponse register(RegisterRequest req) {
+        String email = User.normalizeEmail(req.email());
+        if (users.existsByEmail(email)) {
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_USED);
+        }
+        
+        User user = User.newCustomer(email, passwordEncoder.encode(req.password()), req.fullName().trim());
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) { // 2 request đăng ký cùng email chạy song song
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_USED);
+        }
+        return issueTokens(user);
+    }
+
+    @Transactional
+    public TokenResponse login(LoginRequest req) {
+        User user = users.findByEmail(User.normalizeEmail(req.email())).orElse(null);
+        String hash = user != null ? user.getPasswordHash() : dummyHash;
+        boolean passwordOk = passwordEncoder.matches(req.password(), hash);
+        if (user == null || !passwordOk || !user.isEnabled()) {
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS); // cùng 1 thông báo cho mọi trường hợp
+        }
+        return issueTokens(user);
+    }
+
+    /**
+     * Refresh token xoay vòng: mỗi token chỉ dùng được 1 lần.
+     * Nếu token đã bị thu hồi mà vẫn được gửi lên → có thể đã bị đánh cắp → thu hồi toàn bộ phiên của user.
+     * noRollbackFor: việc thu hồi phải được commit dù sau đó ném lỗi 401.
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public TokenResponse refresh(String rawRefreshToken) {
+        Instant now = clock.instant();
+        RefreshToken token = refreshTokens.findByTokenHashForUpdate(TokenService.hash(rawRefreshToken))
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
+
+        if (token.isRevoked()) {
+            int revoked = refreshTokens.revokeAllForUser(token.getUserId(), now);
+            log.warn("Refresh token reuse detected for user {} – revoked {} active sessions", token.getUserId(), revoked);
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        if (token.isExpired(now)) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+
+        User user = users.findById(token.getUserId())
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
+        token.revoke(now);
+        return issueTokens(user);
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        refreshTokens.findByTokenHash(TokenService.hash(rawRefreshToken))
+                .ifPresent(t -> t.revoke(clock.instant()));
+    }
+
+    private TokenResponse issueTokens(User user) {
+        Instant now = clock.instant();
+        String refresh = tokenService.generateRefreshToken();
+        refreshTokens.save(new RefreshToken(user.getId(), TokenService.hash(refresh), now, now.plus(props.refreshTokenTtl())));
+        return new TokenResponse(tokenService.createAccessToken(user), refresh, "Bearer",
+                props.accessTokenTtl().toSeconds());
+    }
+}
