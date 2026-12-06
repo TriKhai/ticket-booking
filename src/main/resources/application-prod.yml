@@ -1,0 +1,25 @@
+# Profile prod: chạy trên server thật. Mọi thông tin nhạy cảm lấy từ biến môi trường,
+# KHÔNG có giá trị mặc định: thiếu biến nào thì app báo lỗi ngay lúc khởi động.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  structured:
+    format:
+      console: ecs                      # log dạng JSON (Elastic Common Schema)
