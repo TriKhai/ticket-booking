@@ -24,21 +24,17 @@ public class MutableClock extends Clock {
     }
 
     @Override
-    public ZoneId getZone() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getZone'");
-    }
-
-    @Override
     public Instant instant() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'instant'");
+        return now;
     }
 
     @Override
-    public Clock withZone(ZoneId zone) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'withZone'");
+    public ZoneId getZone() {
+        return zone;
     }
-    
+
+    @Override
+    public Clock withZone(ZoneId z) {
+        return this;
+    }
 }
