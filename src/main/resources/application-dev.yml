@@ -1,0 +1,11 @@
+# Profile dev: chạy trên máy cá nhân. Bật bằng SPRING_PROFILES_ACTIVE=dev
+spring:
+  jpa:
+    properties:
+      hibernate.format_sql: true        # in câu SQL xuống dòng, thụt lề cho dễ đọc
+
+logging:
+  level:
+    com.ticketbooking: DEBUG            # log DEBUG của code mình
+    org.hibernate.SQL: DEBUG            # in mọi câu SQL Hibernate sinh ra
+    org.hibernate.orm.jdbc.bind: TRACE  # in giá trị tham số ? của câu SQL
