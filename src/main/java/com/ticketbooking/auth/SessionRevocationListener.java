@@ -1,0 +1,31 @@
+package com.ticketbooking.auth;
+
+import com.ticketbooking.user.UserRoleChanged;
+import java.time.Clock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+/** Bị hạ quyền thì thu hồi mọi refresh token: user phải đăng nhập lại. */
+@Component
+class SessionRevocationListener {
+
+    private static final Logger log = LoggerFactory.getLogger(SessionRevocationListener.class);
+
+    private final RefreshTokenRepository refreshTokens;
+    private final Clock clock;
+
+    SessionRevocationListener(RefreshTokenRepository refreshTokens, Clock clock) {
+        this.refreshTokens = refreshTokens;
+        this.clock = clock;
+    }
+
+    @EventListener
+    void onRoleChanged(UserRoleChanged event) {
+        if (event.isDowngrade()) {
+            int revoked = refreshTokens.revokeAllForUser(event.userId(), clock.instant());
+            log.info("User {} bị đổi role {} -> {}, thu hồi {} phiên", event.userId(), event.oldRole(), event.newRole(), revoked);
+        }
+    }
+}

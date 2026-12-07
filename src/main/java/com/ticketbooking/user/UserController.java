@@ -2,7 +2,7 @@ package com.ticketbooking.user;
 
 import com.ticketbooking.common.error.BusinessException;
 import com.ticketbooking.common.error.ErrorCode;
-import java.time.Instant;
+// import java.time.Instant;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -28,9 +28,9 @@ class UserController {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
-    record UserResponse(UUID id, String email, String fullName, Role role, Instant createdAt) {
-        static UserResponse from(User u) {
-            return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getCreatedAt());
-        }
-    }
+    // record UserResponse(UUID id, String email, String fullName, Role role, Instant createdAt) {
+    //     static UserResponse from(User u) {
+    //         return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getCreatedAt());
+    //     }
+    // }
 }
