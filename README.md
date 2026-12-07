@@ -17,6 +17,8 @@ set -a && source .env && set +a
 ./mvnw spring-boot:run
 ```
 
+Hoặc gọn hơn, sau khi đã có `.env`: `./run.sh` (tự bật container, nạp `.env`, chạy app); `./run.sh stop` để tắt container.
+
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - Email gửi ra (Mailpit): http://localhost:8025
 - Test: `./mvnw verify`. Integration test cần Docker; máy không có Docker sẽ tự bỏ qua, CI luôn chạy đủ.

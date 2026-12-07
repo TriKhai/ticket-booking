@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -62,6 +63,16 @@ public class User {
 
     public static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+    
+    /** Đổi role. Quy tắc "được đổi sang role nào" nằm ở UserAdminService. */
+    public void changeRole(Role newRole) {
+        this.role = Objects.requireNonNull(newRole);
+    }
+    
+    /** Chỉ dùng cho AdminBootstrap. API công khai không bao giờ tạo được ADMIN. */
+    public static User newAdmin(String email, String passwordHash, String fullName) {
+        return new User(email, passwordHash, fullName, Role.ADMIN);
     }
 
     public UUID getId() {
