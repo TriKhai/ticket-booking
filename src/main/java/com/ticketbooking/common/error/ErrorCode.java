@@ -16,8 +16,13 @@ public enum ErrorCode {
     EVENT_NOT_EDITABLE(HttpStatus.CONFLICT, "Sự kiện không còn được phép chỉnh sửa"),
     INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "Không thể chuyển sang trạng thái này"),
     EVENT_HAS_NO_TICKET_TYPES(HttpStatus.CONFLICT, "Sự kiện phải có ít nhất 1 hạng vé"),
-    QUANTITY_BELOW_SOLD(HttpStatus.CONFLICT, "Không thể giảm số vé xuống dưới số đã bán");
+    QUANTITY_BELOW_SOLD(HttpStatus.CONFLICT, "Không thể giảm số vé xuống dưới số đã bán"),
 
+    TICKET_TYPE_NAME_DUPLICATED(HttpStatus.CONFLICT, "Tên hạng vé bị trùng trong sự kiện"),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "Không có quyền thực hiện");
+    
+    
+    
     private final HttpStatus status;
     private final String defaultMessage;
 
