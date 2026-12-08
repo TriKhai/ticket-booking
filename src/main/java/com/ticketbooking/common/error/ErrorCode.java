@@ -20,9 +20,12 @@ public enum ErrorCode {
 
     TICKET_TYPE_NAME_DUPLICATED(HttpStatus.CONFLICT, "Tên hạng vé bị trùng trong sự kiện"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Không có quyền thực hiện"),
+
+    INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "Tham số không hợp lệ"),
     
-    INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "Tham số không hợp lệ");
-    
+    INVALID_STAFF(HttpStatus.BAD_REQUEST, "User không phải STAFF hoặc đã bị khoá");
+
+
     private final HttpStatus status;
     private final String defaultMessage;
 

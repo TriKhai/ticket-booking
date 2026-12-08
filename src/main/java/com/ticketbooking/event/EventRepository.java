@@ -11,6 +11,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
 interface EventRepository extends JpaRepository<Event, UUID>, JpaSpecificationExecutor<Event>, EventRepositoryCustom  {
 
@@ -29,4 +30,12 @@ interface EventRepository extends JpaRepository<Event, UUID>, JpaSpecificationEx
 
     @EntityGraph(attributePaths = "venue")
     List<Event> findByIdIn(Collection<UUID> ids);
+
+
+    /** Event mà một STAFF được phân công. Subquery trên entity EventStaff, JOIN FETCH venue để tránh N+1. */
+    @Query("""
+            select e from Event e join fetch e.venue
+            where e.id in (select s.id.eventId from EventStaff s where s.id.userId = :userId)
+            order by e.startsAt""")
+    List<Event> findAssignedToStaff(UUID userId);
 }
