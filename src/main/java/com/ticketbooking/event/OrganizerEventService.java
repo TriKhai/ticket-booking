@@ -26,13 +26,15 @@ class OrganizerEventService {
     private final CatalogService catalog;
     private final Clock clock;
     private final EventMapper mapper;
+    private EventAccessService access;
 
-    OrganizerEventService(EventRepository events, TicketTypeRepository ticketTypes, CatalogService catalog, Clock clock, EventMapper mapper) {
+    OrganizerEventService(EventRepository events, TicketTypeRepository ticketTypes, CatalogService catalog, Clock clock, EventMapper mapper, EventAccessService access) {
         this.events = events;
         this.ticketTypes = ticketTypes;
         this.catalog = catalog;
         this.clock = clock;
         this.mapper = mapper;
+        this.access = access;
     }
 
     @Transactional 
@@ -126,9 +128,10 @@ class OrganizerEventService {
 
     /** Không tồn tại và "không phải của bạn" đều trả 404: không để lộ event của người khác có tồn tại. */
     private Event loadOwned(UUID organizerId, UUID eventId) {
-        return events.findWithDetailsById(eventId)
-                .filter(e -> e.isOwnedBy(organizerId))
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        // return events.findWithDetailsById(eventId)
+        //         .filter(e -> e.isOwnedBy(organizerId))
+        //         .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        return access.requireOwned(organizerId, eventId);
     }
 
     private static void assertDistinctNames(List<TicketTypeRequest> types) {
