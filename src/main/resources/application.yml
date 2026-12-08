@@ -14,6 +14,9 @@ spring:
   flyway:
     enabled: true
   data:
+    web:
+      pageable:
+        max-page-size: 50 # client xin size=100000 cũng chỉ nhận 50 dòng
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}

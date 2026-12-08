@@ -1,5 +1,6 @@
 package com.ticketbooking.event;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,4 +30,7 @@ interface TicketTypeRepository extends JpaRepository<TicketType, UUID> {
                AND total_quantity + :delta > 0
             """, nativeQuery = true)
     int adjustQuantity(UUID id, int delta);
+
+    /** Lấy hạng vé của cả trang event trong 1 câu SQL (WHERE event_id IN (...)), rồi gom nhóm trong Java. */
+    List<TicketType> findByEventIdIn(Collection<UUID> eventIds);
 }

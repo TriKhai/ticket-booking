@@ -19,9 +19,9 @@ public enum ErrorCode {
     QUANTITY_BELOW_SOLD(HttpStatus.CONFLICT, "Không thể giảm số vé xuống dưới số đã bán"),
 
     TICKET_TYPE_NAME_DUPLICATED(HttpStatus.CONFLICT, "Tên hạng vé bị trùng trong sự kiện"),
-    FORBIDDEN(HttpStatus.FORBIDDEN, "Không có quyền thực hiện");
+    FORBIDDEN(HttpStatus.FORBIDDEN, "Không có quyền thực hiện"),
     
-    
+    INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "Tham số không hợp lệ");
     
     private final HttpStatus status;
     private final String defaultMessage;
