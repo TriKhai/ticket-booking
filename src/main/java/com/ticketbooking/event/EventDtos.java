@@ -2,9 +2,14 @@ package com.ticketbooking.event;
 
 import com.ticketbooking.event.dto.CategoryResponse;
 import com.ticketbooking.event.dto.EventResponse;
+import com.ticketbooking.event.dto.EventSummary;
 import com.ticketbooking.event.dto.OrganizerEventSummary;
+import com.ticketbooking.event.dto.PublicEventDetail;
 import com.ticketbooking.event.dto.TicketTypeResponse;
 import com.ticketbooking.event.dto.VenueResponse;
+
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
@@ -39,5 +44,22 @@ final class EventDtos {
         return new EventResponse(e.getId(), e.getTitle(), e.getDescription(), venue(e.getVenue()), categories,
                 e.getStartsAt(), e.getSaleStartsAt(), e.getSaleEndsAt(), e.getStatus(), e.getVersion(),
                 ticketTypes.stream().map(EventDtos::ticketType).toList());
+    }
+
+
+    static EventSummary publicSummary(Event e, List<TicketType> types, Instant now) {
+        BigDecimal minPrice = types.stream().map(TicketType::getPrice).min(Comparator.naturalOrder()).orElse(null);
+        return new EventSummary(e.getId(), e.getTitle(), e.getVenue().getName(), e.getVenue().getCity(),
+                e.getStartsAt(), minPrice, e.isOnSale(now));
+    }
+
+    static PublicEventDetail publicDetail(Event e, List<TicketType> types, Instant now) {
+        return new PublicEventDetail(e.getId(), e.getTitle(), e.getDescription(), venue(e.getVenue()),
+                categoryCodes(e), e.getStartsAt(), e.getSaleStartsAt(), e.getSaleEndsAt(), e.isOnSale(now),
+                types.stream().map(EventDtos::ticketType).toList());
+    }
+
+    private static List<String> categoryCodes(Event e) {
+        return e.getCategories().stream().sorted(Comparator.comparing(Category::getId)).map(Category::getCode).toList();
     }
 }
