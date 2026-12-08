@@ -25,12 +25,14 @@ class OrganizerEventService {
     private final TicketTypeRepository ticketTypes;
     private final CatalogService catalog;
     private final Clock clock;
+    private final EventMapper mapper;
 
-    OrganizerEventService(EventRepository events, TicketTypeRepository ticketTypes, CatalogService catalog, Clock clock) {
+    OrganizerEventService(EventRepository events, TicketTypeRepository ticketTypes, CatalogService catalog, Clock clock, EventMapper mapper) {
         this.events = events;
         this.ticketTypes = ticketTypes;
         this.catalog = catalog;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     @Transactional 
@@ -43,18 +45,21 @@ class OrganizerEventService {
         List<TicketType> types = req.ticketTypesOrEmpty().stream()
             .map(t -> new TicketType(event.getId(), t.name(), t.price(), t.totalQuantity(), t.maxPerOrder())).toList();
         ticketTypes.saveAll(types);
-        return EventDtos.detail(event, types);     
+        // return EventDtos.detail(event, types);     
+        return mapper.toResponse(event, types);     
     }
 
     @Transactional(readOnly = true)
     PageResponse<OrganizerEventSummary> myEvents(UUID organizerId, Pageable pageable) {
-        return PageResponse.from(events.findByOrganizerId(organizerId, pageable).map(EventDtos::summary));
+        // return PageResponse.from(events.findByOrganizerId(organizerId, pageable).map(EventDtos::summary));
+        return PageResponse.from(events.findByOrganizerId(organizerId, pageable).map(mapper::toOrganizerSummary));
     }
 
     @Transactional(readOnly = true)
     EventResponse get(UUID organizerId, UUID eventId) {
         Event event = loadOwned(organizerId, eventId);
-        return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        // return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        return mapper.toResponse(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
     }
 
     @Transactional 
@@ -68,7 +73,8 @@ class OrganizerEventService {
                 catalog.requireVenue(req.venueId()), catalog.requireCategories(req.categoryIds()),
                 req.startsAt(), req.saleStartsAt(), req.saleEndsAt(), clock.instant());
         events.flush();                               // flush để version tăng ngay, trả về client đúng version mới
-        return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        // return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        return mapper.toResponse(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
     }
 
     @Transactional
@@ -76,7 +82,8 @@ class OrganizerEventService {
         Event event = loadOwned(organizerId, eventId);
         event.publish(ticketTypes.countByEventId(eventId), clock.instant());
         events.flush();
-        return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        // return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        return mapper.toResponse(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
     }
 
     @Transactional
@@ -84,7 +91,8 @@ class OrganizerEventService {
         Event event = loadOwned(organizerId, eventId);
         event.cancel(clock.instant());
         events.flush();
-        return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        // return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
+        return mapper.toResponse(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
     }
 
     @Transactional
@@ -96,7 +104,8 @@ class OrganizerEventService {
         }
         TicketType type = ticketTypes.save(
                 new TicketType(eventId, req.name(), req.price(), req.totalQuantity(), req.maxPerOrder()));
-        return EventDtos.ticketType(type);
+        // return EventDtos.ticketType(type);
+        return mapper.toResponse(type);
     }
 
     @Transactional
@@ -111,7 +120,8 @@ class OrganizerEventService {
         if (ticketTypes.adjustQuantity(type.getId(), delta) == 0) {
             throw new BusinessException(ErrorCode.QUANTITY_BELOW_SOLD);
         }
-        return EventDtos.ticketType(ticketTypes.findById(ticketTypeId).orElseThrow());
+        // return EventDtos.ticketType(ticketTypes.findById(ticketTypeId).orElseThrow());
+        return mapper.toResponse(ticketTypes.findById(ticketTypeId).orElseThrow());
     }
 
     /** Không tồn tại và "không phải của bạn" đều trả 404: không để lộ event của người khác có tồn tại. */

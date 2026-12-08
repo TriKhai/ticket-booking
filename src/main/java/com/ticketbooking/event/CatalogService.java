@@ -20,33 +20,39 @@ import com.ticketbooking.event.dto.VenueResponse;
 class CatalogService {
     private final VenueRepository venues;
     private final CategoryRepository categories;
+    private final EventMapper mapper;
     
-    CatalogService(VenueRepository venues, CategoryRepository categories) {
+    CatalogService(VenueRepository venues, CategoryRepository categories, EventMapper mapper) {
         this.venues = venues;
         this.categories = categories;
+        this.mapper = mapper;
     }
 
     @Transactional 
     VenueResponse createVenue(VenueRequest req) {
         Venue venue = venues.save(new Venue(req.name().trim(), req.address().trim(), req.city().trim(), req.capacity()));
-        return EventDtos.venue(venue);
+        // return EventDtos.venue(venue);
+        return mapper.toResponse(venue);
     }
 
     @Transactional 
     VenueResponse updateVenue(UUID id, VenueRequest req) {
         Venue venue = venues.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
         venue.update(req.name().trim(), req.address().trim(), req.city().trim(), req.capacity());
-        return EventDtos.venue(venue);
+        // return EventDtos.venue(venue);
+        return mapper.toResponse(venue);
     }
 
     @Transactional(readOnly = true)
     List<VenueResponse> listVenues() {
-        return venues.findAll(Sort.by("city", "name")).stream().map(EventDtos::venue).toList();
+        // return venues.findAll(Sort.by("city", "name")).stream().map(EventDtos::venue).toList();
+        return venues.findAll(Sort.by("city", "name")).stream().map(mapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     List<CategoryResponse> listCategories() {
-        return categories.findAll(Sort.by("id")).stream().map(EventDtos::category).toList();
+        // return categories.findAll(Sort.by("id")).stream().map(EventDtos::category).toList();
+        return categories.findAll(Sort.by("id")).stream().map(mapper::toResponse).toList();
     }
 
     /** Id không tồn tại → 400 rõ ràng, thay vì để lỗi khoá ngoại bay lên thành 500. */
