@@ -1,7 +1,7 @@
 package com.ticketbooking.user;
 
-import com.ticketbooking.common.error.BusinessException;
-import com.ticketbooking.common.error.ErrorCode;
+// import com.ticketbooking.common.error.BusinessException;
+// import com.ticketbooking.common.error.ErrorCode;
 // import java.time.Instant;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,18 +14,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/users")
 class UserController {
 
-    private final UserRepository users;
+    private final UserService users;
 
-    UserController(UserRepository users) {
+    UserController(UserService users) {
         this.users = users;
     }
 
     /** Người dùng hiện tại luôn lấy từ token (subject = userId), không nhận id/username từ URL hay body. */
     @GetMapping("/me")
     UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return users.findById(UUID.fromString(jwt.getSubject()))
-                .map(UserResponse::from)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        return users.profile(UUID.fromString(jwt.getSubject()));
     }
 
     // record UserResponse(UUID id, String email, String fullName, Role role, Instant createdAt) {

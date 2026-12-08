@@ -13,6 +13,12 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
+
+/**
+ * KHÔNG CÒN DÙNG: đã thay bằng EventMapper (MapStruct, task 2.4).
+ * Giữ lại để so sánh map bằng tay với code MapStruct sinh ra
+ * (target/generated-sources/annotations/.../EventMapperImpl.java).
+ */
 /** Chuyển entity → DTO bằng tay. Task 2.4 sẽ thay bằng MapStruct. */
 final class EventDtos {
 

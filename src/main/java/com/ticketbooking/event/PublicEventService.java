@@ -25,10 +25,14 @@ class PublicEventService {
     private final TicketTypeRepository ticketTypes;
     private final Clock clock;
 
-    PublicEventService(EventRepository events, TicketTypeRepository ticketTypes, Clock clock) {
+    private final EventMapper mapper;
+
+    PublicEventService(EventRepository events, TicketTypeRepository ticketTypes, Clock clock, EventMapper mapper) {
         this.events = events;
         this.ticketTypes = ticketTypes;
         this.clock = clock;
+
+        this.mapper = mapper;
     }
 
     /**
@@ -46,7 +50,8 @@ class PublicEventService {
                 : ticketTypes.findByEventIdIn(ids).stream().collect(Collectors.groupingBy(TicketType::getEventId));
 
         Instant now = clock.instant();
-        return PageResponse.from(page.map(e -> EventDtos.publicSummary(e, typesByEvent.getOrDefault(e.getId(), List.of()), now)));
+        // return PageResponse.from(page.map(e -> EventDtos.publicSummary(e, typesByEvent.getOrDefault(e.getId(), List.of()), now)));
+        return PageResponse.from(page.map(e -> mapper.toPublicSummary(e, typesByEvent.getOrDefault(e.getId(), List.of()), now)));
     }
 
     /** DRAFT / CANCELLED / không tồn tại đều trả 404: công chúng chỉ thấy event đã PUBLISHED. */
@@ -55,6 +60,7 @@ class PublicEventService {
         Event event = events.findWithDetailsById(id)
                 .filter(e -> e.getStatus() == EventStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
-        return EventDtos.publicDetail(event, ticketTypes.findByEventIdOrderByPriceAsc(id), clock.instant());
+        // return EventDtos.publicDetail(event, ticketTypes.findByEventIdOrderByPriceAsc(id), clock.instant());
+        return mapper.toPublicDetail(event, ticketTypes.findByEventIdOrderByPriceAsc(id), clock.instant());
     }
 }
