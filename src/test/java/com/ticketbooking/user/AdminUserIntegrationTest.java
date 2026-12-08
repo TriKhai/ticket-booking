@@ -93,11 +93,23 @@ class AdminUserIntegrationTest {
     }
 
     @Test
-    void me_readsRoleFromDb_notFromToken() throws Exception {
+    void roleChange_killsOldAccessToken_refreshGivesNewRole() throws Exception {
         TestUser admin = auth.admin();
         TestUser user = auth.customer();
-        changeRole(admin, user.id(), "ORGANIZER");
+        changeRole(admin, user.id(), "ORGANIZER").andExpect(status().isOk());
+
+        // Task 2.6: token cũ (còn mang role CUSTOMER) chết NGAY, không đợi 15 phút
         mvc.perform(get("/api/v1/users/me").header("Authorization", user.bearer()))
+                .andExpect(status().isUnauthorized());
+
+        // Được NÂNG quyền nên refresh token vẫn còn: đổi lấy access token mới mang role mới
+        String body = mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + user.refreshToken() + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String newToken = JsonPath.read(body, "$.accessToken");
+        mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ORGANIZER"));
     }
 

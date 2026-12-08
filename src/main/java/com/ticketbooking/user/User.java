@@ -44,6 +44,14 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /**
+     * updatable = false: Hibernate KHÔNG BAO GIỜ ghi cột này khi flush entity.
+     * Chỉ UserRepository.incrementTokenVersion (UPDATE nguyên tử) được đổi nó.
+     * Không có getter: giá trị trong entity có thể đã cũ, muốn đọc thì hỏi DB (findTokenVersion).
+     */
+    @Column(name = "token_version", nullable = false, updatable = false)
+    private int tokenVersion;
+
     protected User() {
     }
 

@@ -38,6 +38,8 @@ app:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  auth:
+    single-session: true # Task 2.6: đăng nhập nơi mới thì phiên cũ bị đá ra
 
 management:
   endpoints:

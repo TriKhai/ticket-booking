@@ -1,9 +1,15 @@
 package com.ticketbooking.common.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
+
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,7 +19,10 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -63,10 +72,24 @@ class SecurityConfig {
         return new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
 
+    // @Bean
+    // JwtDecoder jwtDecoder(SecretKey key, JwtProperties props) {
+    //     NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+    //     decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.issuer()));
+    //     return decoder;
+    // }
+
+    /**
+     * Ngoài kiểm tra mặc định (hạn dùng, issuer), gom thêm MỌI bean OAuth2TokenValidator<Jwt> khác.
+     * Nhờ vậy package common không cần biết tới auth.TokenVersionValidator (không phụ thuộc vòng).
+     */
     @Bean
-    JwtDecoder jwtDecoder(SecretKey key, JwtProperties props) {
+    JwtDecoder jwtDecoder(SecretKey key, JwtProperties props, ObjectProvider<OAuth2TokenValidator<Jwt>> extraValidators) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.issuer()));
+        List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
+        validators.add(JwtValidators.createDefaultWithIssuer(props.issuer()));
+        extraValidators.orderedStream().forEach(validators::add);
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validators));
         return decoder;
     }
 
