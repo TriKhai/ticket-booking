@@ -2,3 +2,7 @@ app:
   jwt:
     # Chỉ dùng cho test.
     secret: dGVzdC1vbmx5LXNlY3JldC10ZXN0LW9ubHktc2VjcmV0LTEyMzQ1Njc4OTA=
+  
+  
+  scheduling:
+    enabled: false              # trong test: gọi job bằng tay, không để nó tự chạy xen vào

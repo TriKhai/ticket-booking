@@ -41,4 +41,24 @@ interface TicketTypeRepository extends JpaRepository<TicketType, UUID> {
 
     /** Lấy hạng vé của cả trang event trong 1 câu SQL (WHERE event_id IN (...)), rồi gom nhóm trong Java. */
     List<TicketType> findByEventIdIn(Collection<UUID> eventIds);
+
+    
+    // --- Đặt Vé
+    /** Trừ vé: kiểm tra và trừ là MỘT câu SQL. 1 = thành công, 0 = không đủ vé. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE ticket_types
+            SET available_quantity = available_quantity - :qty, version = version + 1
+            WHERE id = :id AND available_quantity >= :qty
+            """, nativeQuery = true)
+    int tryReserve(UUID id, int qty);
+
+    /** Nhả vé. Điều kiện chặn cộng vượt total (phòng bug nhả 2 lần). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE ticket_types
+            SET available_quantity = available_quantity + :qty, version = version + 1
+            WHERE id = :id AND available_quantity + :qty <= total_quantity
+            """, nativeQuery = true)
+    int release(UUID id, int qty);
 }
