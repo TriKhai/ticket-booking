@@ -17,6 +17,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,14 +33,21 @@ class AdminEventService {
     private final UserRepository users;
     private final EventMapper mapper;
     private final Clock clock;
+    private final ApplicationEventPublisher publisher;
 
-    AdminEventService(EventRepository events, TicketTypeRepository ticketTypes, UserRepository users,
-                      EventMapper mapper, Clock clock) {
+    AdminEventService(
+        EventRepository events, 
+        TicketTypeRepository ticketTypes, 
+        UserRepository users,
+        EventMapper mapper, Clock clock,
+        ApplicationEventPublisher publisher
+    ) {
         this.events = events;
         this.ticketTypes = ticketTypes;
         this.users = users;
         this.mapper = mapper;
         this.clock = clock;
+        this.publisher = publisher;
     }
 
     /** Khoảng [from, to) áp vào giờ diễn ra (startsAt). Tham số null/rỗng = không lọc. */
@@ -71,6 +80,7 @@ class AdminEventService {
         Event event = load(eventId);
         event.cancel(clock.instant());
         events.flush();
+        publisher.publishEvent(new EventCancelled(eventId));
         return toDetail(event);
     }
 

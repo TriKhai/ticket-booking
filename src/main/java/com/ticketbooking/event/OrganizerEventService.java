@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,14 +32,24 @@ class OrganizerEventService {
     private final Clock clock;
     private final EventMapper mapper;
     private final EventAccessService access;
+    private final ApplicationEventPublisher publisher;
 
-    OrganizerEventService(EventRepository events, TicketTypeRepository ticketTypes, CatalogService catalog, Clock clock, EventMapper mapper, EventAccessService access) {
+    OrganizerEventService(
+        EventRepository events, 
+        TicketTypeRepository ticketTypes, 
+        CatalogService catalog, 
+        Clock clock, 
+        EventMapper mapper, 
+        EventAccessService access,
+        ApplicationEventPublisher publisher
+    ) {
         this.events = events;
         this.ticketTypes = ticketTypes;
         this.catalog = catalog;
         this.clock = clock;
         this.mapper = mapper;
         this.access = access;
+        this.publisher = publisher;
     }
 
     @Transactional 
@@ -103,6 +114,7 @@ class OrganizerEventService {
         Event event = loadOwned(organizerId, eventId);
         event.cancel(clock.instant());
         events.flush();
+        publisher.publishEvent(new EventCancelled(eventId)); // hoàn tiền
         // return EventDtos.detail(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
         return mapper.toResponse(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
     }

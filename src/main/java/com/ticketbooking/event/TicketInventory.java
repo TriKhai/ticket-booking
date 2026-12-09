@@ -1,9 +1,11 @@
 package com.ticketbooking.event;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -65,5 +67,25 @@ public class TicketInventory {
             // Không bao giờ được xảy ra nếu code đúng: nhả nhiều hơn đã trừ
             throw new IllegalStateException("Nhả vé vượt total cho ticketType " + ticketTypeId);
         }
+    }
+
+
+    /**
+     * Mốc 4 – thanh toán đến muộn: trừ TẤT CẢ hạng hoặc không trừ gì, KHÔNG ném lỗi.
+     * Vì sao không dùng reserve()? reserve() ném BusinessException qua proxy @Transactional → Spring đánh dấu
+     * transaction của người gọi "rollback-only" → không thể bắt lỗi rồi đi tiếp (ghi REFUNDED) được nữa.
+     * SortedMap: duyệt theo thứ tự id (chống deadlock). Thiếu 1 hạng → tự trả lại các hạng đã trừ.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean tryReserveAll(SortedMap<UUID, Integer> quantities) {
+        List<Map.Entry<UUID, Integer>> done = new ArrayList<>();
+        for (Map.Entry<UUID, Integer> e : quantities.entrySet()) {
+            if (ticketTypes.tryReserve(e.getKey(), e.getValue()) == 0) {
+                done.forEach(d -> ticketTypes.release(d.getKey(), d.getValue()));
+                return false;
+            }
+            done.add(e);
+        }
+        return true;
     }
 }
