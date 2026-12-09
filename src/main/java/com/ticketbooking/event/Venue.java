@@ -24,10 +24,15 @@ public class Venue {
 
     private Integer capacity;   // cột cho phép NULL nên dùng Integer, không dùng int 
 
+    /** false = đã ẩn: không hiện ở API công khai, không chọn được cho sự kiện MỚI. Sự kiện cũ vẫn giữ. */
+    @Column(nullable = false)
+    private boolean active;
+
     protected Venue() {}
 
     Venue(String name, String address, String city, Integer capacity) {
         this.id = UUID.randomUUID();
+        this.active = true;
         update(name, address, city, capacity);
     }
 
@@ -38,10 +43,15 @@ public class Venue {
         this.capacity = capacity;
     }
 
+    void setActive(boolean active) {
+        this.active = active;
+    }
+
     public UUID getId() { return id; }
     public String getName() { return name; }
     public String getAddress() { return address; }
     public String getCity() { return city; }
     public Integer getCapacity() { return capacity; }
+    public boolean isActive() { return active; }
 
 }

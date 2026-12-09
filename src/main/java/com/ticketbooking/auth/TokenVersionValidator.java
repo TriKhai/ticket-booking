@@ -1,4 +1,5 @@
 package com.ticketbooking.auth;
+import com.ticketbooking.common.security.AuthErrorCodes;
 import com.ticketbooking.user.TokenState;
 import com.ticketbooking.user.UserRepository;
 import java.util.Optional;
@@ -31,24 +32,25 @@ class TokenVersionValidator implements OAuth2TokenValidator<Jwt> {
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt) {
         if (!(jwt.getClaims().get(CLAIM) instanceof Number tv)) {
-            return invalid("Token thiếu claim tv");          // token phát hành trước Task 2.6
+            return invalid(OAuth2ErrorCodes.INVALID_TOKEN, "Token thiếu claim tv");          // token phát hành trước Task 2.6
         }
         Optional<TokenState> state;
         try {
             state = users.findTokenState(UUID.fromString(jwt.getSubject()));
         } catch (IllegalArgumentException e) {
-            return invalid("Subject không phải UUID");
+            return invalid(OAuth2ErrorCodes.INVALID_TOKEN, "Subject không phải UUID");
         }
         if (state.isEmpty() || !state.get().enabled()) {
-            return invalid("Tài khoản không tồn tại hoặc đã bị khoá");
+            return invalid(AuthErrorCodes.ACCOUNT_DISABLED, "Tài khoản không tồn tại hoặc đã bị khoá");
         }
         if (state.get().tokenVersion() != tv.intValue()) {
-            return invalid("Phiên đăng nhập đã hết hiệu lực");
+            return invalid(AuthErrorCodes.SESSION_REVOKED, "Phiên đăng nhập đã hết hiệu lực");
         }
         return OAuth2TokenValidatorResult.success();
     }
 
-    private static OAuth2TokenValidatorResult invalid(String description) {
-        return OAuth2TokenValidatorResult.failure(new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, description, null));
+    /** errorCode riêng (AuthErrorCodes) để entry point trả đúng "code" cho FE: hết hạn hay bị đá ra. */
+    private static OAuth2TokenValidatorResult invalid(String errorCode, String description) {
+        return OAuth2TokenValidatorResult.failure(new OAuth2Error(errorCode, description, null));
     }
 }

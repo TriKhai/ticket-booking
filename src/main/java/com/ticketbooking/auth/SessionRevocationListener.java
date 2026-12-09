@@ -1,5 +1,6 @@
 package com.ticketbooking.auth;
 
+import com.ticketbooking.user.UserEnabledChanged;
 import com.ticketbooking.user.UserRepository;
 import com.ticketbooking.user.UserRoleChanged;
 import java.time.Clock;
@@ -34,6 +35,16 @@ class SessionRevocationListener {
         if (event.isDowngrade()) {
             int revoked = refreshTokens.revokeAllForUser(event.userId(), clock.instant(), RevokeReason.ROLE_CHANGED);
             log.info("User {} bị đổi role {} -> {}, thu hồi {} phiên", event.userId(), event.oldRole(), event.newRole(), revoked);
+        }
+    }
+
+    /** Bị khoá → đá NGAY: access token đang dùng bị từ chối (tv lệch + enabled = false), refresh bị thu hồi. */
+    @EventListener
+    void onEnabledChanged(UserEnabledChanged event) {
+        if (!event.enabled()) {
+            users.incrementTokenVersion(event.userId());
+            int revoked = refreshTokens.revokeAllForUser(event.userId(), clock.instant(), RevokeReason.ACCOUNT_DISABLED);
+            log.info("User {} bị khoá, thu hồi {} phiên", event.userId(), revoked);
         }
     }
 }

@@ -8,5 +8,9 @@ enum RevokeReason {
     SESSION_REPLACED,
     /** Bị hạ quyền. */
     ROLE_CHANGED,
-    REUSE_DETECTED
+    REUSE_DETECTED,
+    /** Đổi mật khẩu hoặc đặt lại mật khẩu: mọi máy khác phải đăng nhập lại. */
+    PASSWORD_CHANGED,
+    /** Bị admin khoá tài khoản. */
+    ACCOUNT_DISABLED
 }

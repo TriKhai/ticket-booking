@@ -26,11 +26,11 @@ final class EventDtos {
     }
 
     static VenueResponse venue(Venue v) {
-        return new VenueResponse(v.getId(), v.getName(), v.getAddress(), v.getCity(), v.getCapacity());
+        return new VenueResponse(v.getId(), v.getName(), v.getAddress(), v.getCity(), v.getCapacity(), v.isActive());
     }
 
     static CategoryResponse category(Category c) {
-        return new CategoryResponse(c.getId(), c.getCode(), c.getName());
+        return new CategoryResponse(c.getId(), c.getCode(), c.getName(), c.isActive());
     }
 
     static TicketTypeResponse ticketType(TicketType t) {

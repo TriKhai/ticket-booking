@@ -44,6 +44,8 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        ProblemAuthenticationEntryPoint entryPoint = new ProblemAuthenticationEntryPoint();
+        ProblemAccessDeniedHandler accessDenied = new ProblemAccessDeniedHandler();
         http
                 .csrf(AbstractHttpConfigurer::disable) // API stateless, token đi qua header chứ không qua cookie
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -52,9 +54,15 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/events/**").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/venues", "/api/v1/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/venues", "/api/v1/venues/**",
+                                "/api/v1/categories").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                // 401/403 sinh ra trong filter cũng trả ProblemDetail + "code" (FE phân biệt hết hạn / bị đá ra)
+                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDenied))
+                .oauth2ResourceServer(o -> o
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(accessDenied)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
     }
 
@@ -71,13 +79,6 @@ class SecurityConfig {
     JwtEncoder jwtEncoder(SecretKey key) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
-
-    // @Bean
-    // JwtDecoder jwtDecoder(SecretKey key, JwtProperties props) {
-    //     NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-    //     decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.issuer()));
-    //     return decoder;
-    // }
 
     /**
      * Ngoài kiểm tra mặc định (hạn dùng, issuer), gom thêm MỌI bean OAuth2TokenValidator<Jwt> khác.

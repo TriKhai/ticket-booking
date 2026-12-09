@@ -1,11 +1,8 @@
 package com.ticketbooking.event;
 
 import java.util.UUID;
-
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-/**
- * VenueRepository
- */
-public interface VenueRepository extends JpaRepository<Venue, UUID> {
+public interface VenueRepository extends JpaRepository<Venue, UUID>, JpaSpecificationExecutor<Venue> {
 }

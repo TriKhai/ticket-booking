@@ -78,6 +78,21 @@ public class User {
         this.role = Objects.requireNonNull(newRole);
     }
     
+    /** Sửa thông tin cá nhân (PUT /users/me). Email không đổi được: nó là định danh đăng nhập. */
+    public void rename(String fullName) {
+        this.fullName = Objects.requireNonNull(fullName).trim();
+    }
+
+    /** Nhận hash đã mã hoá sẵn (bcrypt) – entity không biết thuật toán băm. */
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = Objects.requireNonNull(passwordHash);
+    }
+
+    /** Khoá / mở khoá. Quy tắc "được khoá ai" nằm ở UserAdminService. */
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     /** Chỉ dùng cho AdminBootstrap. API công khai không bao giờ tạo được ADMIN. */
     public static User newAdmin(String email, String passwordHash, String fullName) {
         return new User(email, passwordHash, fullName, Role.ADMIN);

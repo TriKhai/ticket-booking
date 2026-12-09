@@ -1,6 +1,7 @@
 package com.ticketbooking.event;
 
 
+import com.ticketbooking.common.util.LikePatterns;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;

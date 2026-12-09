@@ -23,7 +23,15 @@ public enum ErrorCode {
 
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "Tham số không hợp lệ"),
     
-    INVALID_STAFF(HttpStatus.BAD_REQUEST, "User không phải STAFF hoặc đã bị khoá");
+    INVALID_STAFF(HttpStatus.BAD_REQUEST, "User không phải STAFF hoặc đã bị khoá"),
+
+    // ---- Bổ sung Mốc 2: quản trị & tài khoản ----
+    USER_NOT_MODIFIABLE(HttpStatus.BAD_REQUEST, "Không thể thay đổi tài khoản này"),
+    VENUE_IN_USE(HttpStatus.CONFLICT, "Địa điểm đã có sự kiện, chỉ có thể ẩn"),
+    CATEGORY_CODE_DUPLICATED(HttpStatus.CONFLICT, "Mã thể loại đã tồn tại"),
+    TICKET_TYPE_IN_USE(HttpStatus.CONFLICT, "Hạng vé đã có người đặt, không thể xoá"),
+    WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng"),
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn");
 
 
     private final HttpStatus status;

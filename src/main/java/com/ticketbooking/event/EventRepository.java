@@ -38,4 +38,7 @@ interface EventRepository extends JpaRepository<Event, UUID>, JpaSpecificationEx
             where e.id in (select s.id.eventId from EventStaff s where s.id.userId = :userId)
             order by e.startsAt""")
     List<Event> findAssignedToStaff(UUID userId);
+
+    /** Địa điểm đã có sự kiện (mọi trạng thái) thì không xoá được. */
+    boolean existsByVenueId(UUID venueId);
 }

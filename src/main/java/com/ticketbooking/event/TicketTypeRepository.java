@@ -15,6 +15,14 @@ interface TicketTypeRepository extends JpaRepository<TicketType, UUID> {
 
     boolean existsByEventIdAndNameIgnoreCase(UUID eventId, String name);
 
+    /** Đổi tên hạng vé: trùng với hạng KHÁC trong cùng event mới là lỗi (trùng với chính nó thì được). */
+    boolean existsByEventIdAndNameIgnoreCaseAndIdNot(UUID eventId, String name, UUID id);
+
+    /** Xoá event DRAFT: xoá hết hạng vé của nó trong 1 câu SQL (bảng ticket_types không có ON DELETE CASCADE). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from TicketType t where t.eventId = :eventId")
+    int deleteAllOfEvent(UUID eventId);
+
     /**
      * Tăng/giảm tổng vé ngay cả khi đang bán. Điều kiện nằm trong WHERE nên kiểm tra và cập nhật
      * là MỘT thao tác nguyên tử: không thể giảm xuống dưới số vé đã bán. Trả 0 dòng = không hợp lệ.
