@@ -38,7 +38,10 @@ public enum ErrorCode {
     EVENT_NOT_ON_SALE(HttpStatus.CONFLICT, "Sự kiện chưa mở bán hoặc đã ngừng bán"),
     QUANTITY_EXCEEDS_LIMIT(HttpStatus.BAD_REQUEST, "Vượt quá số vé tối đa cho phép"),
     IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_ENTITY, "Idempotency-Key đã được dùng cho một yêu cầu khác"),
-    BOOKING_NOT_CANCELLABLE(HttpStatus.CONFLICT, "Chỉ huỷ được booking đang giữ chỗ");
+    BOOKING_NOT_CANCELLABLE(HttpStatus.CONFLICT, "Chỉ huỷ được booking đang giữ chỗ"),
+
+    // ---- Payment ----
+    BOOKING_NOT_PAYABLE(HttpStatus.CONFLICT, "Booking không còn ở trạng thái chờ thanh toán");
 
     private final HttpStatus status;
     private final String defaultMessage;

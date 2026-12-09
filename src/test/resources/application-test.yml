@@ -6,3 +6,10 @@ app:
   
   scheduling:
     enabled: false              # trong test: gọi job bằng tay, không để nó tự chạy xen vào
+  
+  payment:
+    vnpay:                      # giá trị giả cho test: test tự ký callback bằng đúng secret này
+      tmn-code: TESTTMN1
+      hash-secret: TEST_HASH_SECRET_ONLY_FOR_TESTS
+      pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+      return-url: http://localhost:5173/payment/return
