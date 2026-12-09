@@ -3,6 +3,7 @@ package com.ticketbooking.booking;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ticketbooking.booking.dto.BookingLine;
 import com.ticketbooking.booking.dto.BookingSnapshot;
 import com.ticketbooking.booking.dto.PayableBooking;
 import com.ticketbooking.common.error.BusinessException;
@@ -105,5 +107,13 @@ public class BookingPayments {
         }
         events.publishEvent(new BookingRefunded(b.id(), b.userId(), reason));
         return PaidResult.REFUNDED;
+    }
+
+    /** Mốc 5: các dòng của booking để phát hành vé (gọi trong transaction IPN, sau khi PAID). */
+    @Transactional(readOnly = true)
+    public List<BookingLine> lines(UUID bookingId) {
+        return bookings.findItemQuantities(bookingId).stream()
+                .map(i -> new BookingLine(i.ticketTypeId(), i.quantity()))
+                .toList();
     }
 }
