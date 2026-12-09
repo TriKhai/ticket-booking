@@ -1,5 +1,6 @@
 package com.ticketbooking.event;
 
+import com.ticketbooking.common.util.LikePatterns;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;

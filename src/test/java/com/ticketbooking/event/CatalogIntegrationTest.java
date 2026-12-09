@@ -38,7 +38,8 @@ class CatalogIntegrationTest {
     void categories_arePublic_andSeededByMigration() throws Exception {
         mvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(5))
+                // >= 5 chứ không == 5: test khác (CatalogAdminIntegrationTest) có thể thêm thể loại vào cùng DB
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(5)))
                 .andExpect(jsonPath("$[0].code").value("CONCERT"));
     }
 
@@ -55,9 +56,13 @@ class CatalogIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(body, "$.id");
 
-        mvc.perform(get("/api/v1/venues"))
+        // GET /venues giờ trả trang {content, ...}; DB dùng chung nhiều địa điểm nên lọc theo id cho chắc
+        mvc.perform(get("/api/v1/venues/{id}", id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '%s')]".formatted(id)).exists());
+                .andExpect(jsonPath("$.name").value("Nhà hát Lớn"));
+        mvc.perform(get("/api/v1/venues").param("q", "Nhà hát Lớn").param("size", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id == '%s')]".formatted(id)).exists());
     }
 
     @Test

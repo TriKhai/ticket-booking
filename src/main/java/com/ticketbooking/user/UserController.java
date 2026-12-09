@@ -1,15 +1,16 @@
 package com.ticketbooking.user;
 
-// import com.ticketbooking.common.error.BusinessException;
-// import com.ticketbooking.common.error.ErrorCode;
-// import java.time.Instant;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Đổi mật khẩu (PUT /users/me/password) nằm ở auth.AccountController vì phải phát token mới. */
 @RestController
 @RequestMapping("/api/v1/users")
 class UserController {
@@ -26,9 +27,8 @@ class UserController {
         return users.profile(UUID.fromString(jwt.getSubject()));
     }
 
-    // record UserResponse(UUID id, String email, String fullName, Role role, Instant createdAt) {
-    //     static UserResponse from(User u) {
-    //         return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getCreatedAt());
-    //     }
-    // }
+    @PutMapping("/me")
+    UserResponse updateMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest req) {
+        return users.updateProfile(UUID.fromString(jwt.getSubject()), req.fullName());
+    }
 }

@@ -40,6 +40,10 @@ app:
     password: ${ADMIN_PASSWORD:}
   auth:
     single-session: true # Task 2.6: đăng nhập nơi mới thì phiên cũ bị đá ra
+    password-reset-ttl: 30m
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}   # link trong mail đặt lại mật khẩu
+  mail:
+    from: ${MAIL_FROM:no-reply@ticketbooking.local}
 
 management:
   endpoints:

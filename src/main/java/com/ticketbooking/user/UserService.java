@@ -22,4 +22,12 @@ class UserService {
                 .map(UserResponse::from)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
     }
+
+    @Transactional
+    UserResponse updateProfile(UUID userId, String fullName) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        user.rename(fullName);
+        return UserResponse.from(user);
+    }
 }

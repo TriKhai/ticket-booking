@@ -8,6 +8,7 @@ import com.ticketbooking.common.error.ErrorCode;
 import com.ticketbooking.common.security.JwtProperties;
 import com.ticketbooking.user.User;
 import com.ticketbooking.user.UserRepository;
+import java.util.UUID;
 import java.time.Clock; 
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -113,6 +114,24 @@ public class AuthService {
     public void logout(String rawRefreshToken) {
         refreshTokens.findByTokenHash(TokenService.hash(rawRefreshToken))
                 .ifPresent(t -> t.revoke(clock.instant(), RevokeReason.LOGOUT));
+    }
+
+    /**
+     * Đổi mật khẩu khi đang đăng nhập. Mọi máy khác bị đá ra (tăng tv + thu hồi refresh token),
+     * máy hiện tại nhận cặp token MỚI trong response nên không phải đăng nhập lại.
+     */
+    @Transactional
+    public TokenResponse changePassword(UUID userId, String currentPassword, String newPassword) {
+        User user = users.findById(userId)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.WRONG_PASSWORD);
+        }
+        user.changePasswordHash(passwordEncoder.encode(newPassword));
+        users.incrementTokenVersion(userId);
+        refreshTokens.revokeAllForUser(userId, clock.instant(), RevokeReason.PASSWORD_CHANGED);
+        return issueTokens(user);
     }
 
     private TokenResponse issueTokens(User user) {

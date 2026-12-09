@@ -60,6 +60,21 @@ public class TicketType {
         this.maxPerOrder = maxPerOrder;
     }
 
+    /**
+     * Sửa thông tin hiển thị / bán. KHÔNG đụng tới số lượng: số lượng đổi qua adjustQuantity (UPDATE có điều kiện).
+     * @Version vẫn bảo vệ: đang có người đặt vé (tăng version bằng SQL) thì lần lưu này bị từ chối → 409.
+     */
+    void update(String name, BigDecimal price, int maxPerOrder) {
+        this.name = name.trim();
+        this.price = price;
+        this.maxPerOrder = maxPerOrder;
+    }
+
+    /** Chưa ai giữ/mua vé nào của hạng này. */
+    boolean isUntouched() {
+        return availableQuantity == totalQuantity;
+    }
+
     public UUID getId() { return id; }
     public UUID getEventId() { return eventId; }
     public String getName() { return name; }

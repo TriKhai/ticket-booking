@@ -10,16 +10,22 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ticketbooking.common.error.BusinessException;
 import com.ticketbooking.common.error.ErrorCode;
+import com.ticketbooking.event.dto.EventResponse;
 import com.ticketbooking.event.dto.OrganizerEventSummary;
+import com.ticketbooking.event.dto.StaffCandidate;
 import com.ticketbooking.event.dto.StaffResponse;
 import com.ticketbooking.user.Role;
 import com.ticketbooking.user.User;
 import com.ticketbooking.user.UserRepository;
+import com.ticketbooking.user.UserSpecifications;
 
 @Service 
 class StaffAssignmentService {
@@ -29,6 +35,7 @@ class StaffAssignmentService {
     private final UserRepository users;
     private final EventMapper mapper;
     private final Clock clock;
+    private final TicketTypeRepository ticketTypes;
 
     StaffAssignmentService(
         EventAccessService access, 
@@ -36,7 +43,8 @@ class StaffAssignmentService {
         EventRepository events,
         UserRepository users, 
         EventMapper mapper, 
-        Clock clock) {
+        Clock clock,
+        TicketTypeRepository ticketTypes) {
 
         this.access = access;
         this.staff = staff;
@@ -44,6 +52,36 @@ class StaffAssignmentService {
         this.users = users;
         this.mapper = mapper;
         this.clock = clock;
+        this.ticketTypes = ticketTypes;
+    }
+
+    /** Tối đa bao nhiêu kết quả cho ô tìm nhân viên: đủ cho autocomplete, không cho tải cả danh bạ. */
+    static final int CANDIDATE_LIMIT = 20;
+
+    /**
+     * STAFF đang hoạt động để organizer chọn khi phân công (PUT .../staff cần userIds).
+     * q tìm trong email và họ tên; không có q thì trả 20 người đầu theo tên.
+     */
+    @Transactional(readOnly = true)
+    List<StaffCandidate> staffCandidates(String q) {
+        List<Specification<User>> specs = new java.util.ArrayList<>();
+        specs.add(UserSpecifications.hasRole(Role.STAFF));
+        specs.add(UserSpecifications.isEnabled(true));
+        if (q != null && !q.isBlank()) specs.add(UserSpecifications.emailOrNameContains(q));
+        return users.findAll(Specification.allOf(specs), PageRequest.of(0, CANDIDATE_LIMIT, Sort.by("fullName", "email")))
+                .map(u -> new StaffCandidate(u.getId(), u.getEmail(), u.getFullName()))
+                .getContent();
+    }
+
+    /** STAFF xem chi tiết event mình được giao (giờ, địa điểm, hạng vé). Không được giao → 404 như không tồn tại. */
+    @Transactional(readOnly = true)
+    EventResponse assignedEventDetail(UUID staffUserId, UUID eventId) {
+        if (!staff.existsById(new EventStaffId(eventId, staffUserId))) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        Event event = events.findWithDetailsById(eventId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        return mapper.toResponse(event, ticketTypes.findByEventIdOrderByPriceAsc(eventId));
     }
 
     @Transactional(readOnly = true) 
