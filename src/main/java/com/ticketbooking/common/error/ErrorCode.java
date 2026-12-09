@@ -41,7 +41,13 @@ public enum ErrorCode {
     BOOKING_NOT_CANCELLABLE(HttpStatus.CONFLICT, "Chỉ huỷ được booking đang giữ chỗ"),
 
     // ---- Payment ----
-    BOOKING_NOT_PAYABLE(HttpStatus.CONFLICT, "Booking không còn ở trạng thái chờ thanh toán");
+    BOOKING_NOT_PAYABLE(HttpStatus.CONFLICT, "Booking không còn ở trạng thái chờ thanh toán"),
+
+    // ---- Checkin ----
+    INVALID_TICKET(HttpStatus.BAD_REQUEST, "Mã vé không hợp lệ"),
+    TICKET_WRONG_EVENT(HttpStatus.CONFLICT, "Vé không thuộc sự kiện này"),
+    ALREADY_CHECKED_IN(HttpStatus.CONFLICT, "Vé đã được soát trước đó"),
+    TICKET_VOIDED(HttpStatus.CONFLICT, "Vé đã bị huỷ");
 
     private final HttpStatus status;
     private final String defaultMessage;

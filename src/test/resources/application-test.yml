@@ -13,3 +13,5 @@ app:
       hash-secret: TEST_HASH_SECRET_ONLY_FOR_TESTS
       pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
       return-url: http://localhost:5173/payment/return
+  ticket:
+    signing-secret: test-only-ticket-signing-secret-0123456789

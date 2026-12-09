@@ -56,6 +56,10 @@ app:
       hash-secret: ${VNPAY_HASH_SECRET}   # KHÔNG commit – để trong .env
       pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       return-url: ${VNPAY_RETURN_URL:http://localhost:5173/payment/return}
+  ticket:                       # Mốc 5
+    signing-secret: ${TICKET_SIGNING_SECRET}   # >= 32 ký tự, khác JWT_SECRET
+  outbox:
+    poll-interval: 5s           # job gửi email quét outbox bao lâu 1 lần
   
 
 management:
