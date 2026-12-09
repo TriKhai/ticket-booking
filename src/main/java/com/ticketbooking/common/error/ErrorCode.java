@@ -31,8 +31,14 @@ public enum ErrorCode {
     CATEGORY_CODE_DUPLICATED(HttpStatus.CONFLICT, "Mã thể loại đã tồn tại"),
     TICKET_TYPE_IN_USE(HttpStatus.CONFLICT, "Hạng vé đã có người đặt, không thể xoá"),
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng"),
-    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn");
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn"),
 
+    // ---- Đặt vé ----
+    SOLD_OUT(HttpStatus.CONFLICT, "Không đủ vé"),
+    EVENT_NOT_ON_SALE(HttpStatus.CONFLICT, "Sự kiện chưa mở bán hoặc đã ngừng bán"),
+    QUANTITY_EXCEEDS_LIMIT(HttpStatus.BAD_REQUEST, "Vượt quá số vé tối đa cho phép"),
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_ENTITY, "Idempotency-Key đã được dùng cho một yêu cầu khác"),
+    BOOKING_NOT_CANCELLABLE(HttpStatus.CONFLICT, "Chỉ huỷ được booking đang giữ chỗ");
 
     private final HttpStatus status;
     private final String defaultMessage;
