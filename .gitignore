@@ -34,21 +34,4 @@ build/
 
 ### Secrets ###
 .env
-
-
-### More ###
-task2-1.txt
-task2-2-bruno.txt
-task2-3-giai-thich.html
-task2-3.txt
-task2-4.txt
-task2-5.txt
-task2-6.txt
-task2-bosung.md
-task3.md
-task4.md
-task5.md
-task6.md
-
-TASKS.md
-preview-task2bosung.md
+.env.prod
