@@ -8,10 +8,12 @@ import com.ticketbooking.common.error.ErrorCode;
 import com.ticketbooking.common.security.JwtProperties;
 import com.ticketbooking.user.User;
 import com.ticketbooking.user.UserRepository;
+import java.util.UUID;
 import java.time.Clock; 
 import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,17 +30,20 @@ public class AuthService {
     private final TokenService tokenService;
     private final JwtProperties props;
     private final Clock clock; // dependency lấy giờ hiện tại, thay vì gọi Instant,now() làm vậy khi viết test tua được thời gian
+    private final boolean singleSession;
     /** Hash giả để so khi email không tồn tại → thời gian phản hồi như nhau, tránh dò email bằng timing. */
     private final String dummyHash; // dependency tạo sẵn một bcrypt hash giả một lần ngay lúc khởi động
 
     AuthService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
-                TokenService tokenService, JwtProperties props, Clock clock) {
+                TokenService tokenService, JwtProperties props, Clock clock,
+                @Value("${app.auth.single-session:true}") boolean singleSession) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
         this.props = props;
         this.clock = clock;
+        this.singleSession = singleSession;
         this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
     }
 
@@ -66,6 +71,11 @@ public class AuthService {
         if (user == null || !passwordOk || !user.isEnabled()) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS); // cùng 1 thông báo cho mọi trường hợp
         }
+        if (singleSession) {
+            // Đá mọi phiên cũ: access token cũ lệch tv → 401, refresh token cũ bị thu hồi
+            users.incrementTokenVersion(user.getId());
+            refreshTokens.revokeAllForUser(user.getId(), clock.instant(), RevokeReason.SESSION_REPLACED);
+        }
         return issueTokens(user);
     }
 
@@ -81,8 +91,12 @@ public class AuthService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
 
         if (token.isRevoked()) {
-            int revoked = refreshTokens.revokeAllForUser(token.getUserId(), now);
-            log.warn("Refresh token reuse detected for user {} – revoked {} active sessions", token.getUserId(), revoked);
+            // Chỉ token ĐÃ XOAY VÒNG bị dùng lại mới là đánh cắp. Token bị thu hồi vì đăng nhập nơi khác
+            // mà cũng xử như đánh cắp thì máy cũ chỉ cần gọi refresh là đá luôn phiên mới.
+            if (token.wasRotated()) {
+                int revoked = refreshTokens.revokeAllForUser(token.getUserId(), now, RevokeReason.REUSE_DETECTED);
+                log.warn("Refresh token reuse detected for user {} – revoked {} active sessions", token.getUserId(), revoked);
+            }
             throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
         if (token.isExpired(now)) {
@@ -92,21 +106,40 @@ public class AuthService {
         User user = users.findById(token.getUserId())
                 .filter(User::isEnabled)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
-        token.revoke(now);
+        token.revoke(now, RevokeReason.ROTATED);
         return issueTokens(user);
     }
 
     @Transactional
     public void logout(String rawRefreshToken) {
         refreshTokens.findByTokenHash(TokenService.hash(rawRefreshToken))
-                .ifPresent(t -> t.revoke(clock.instant()));
+                .ifPresent(t -> t.revoke(clock.instant(), RevokeReason.LOGOUT));
+    }
+
+    /**
+     * Đổi mật khẩu khi đang đăng nhập. Mọi máy khác bị đá ra (tăng tv + thu hồi refresh token),
+     * máy hiện tại nhận cặp token MỚI trong response nên không phải đăng nhập lại.
+     */
+    @Transactional
+    public TokenResponse changePassword(UUID userId, String currentPassword, String newPassword) {
+        User user = users.findById(userId)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.WRONG_PASSWORD);
+        }
+        user.changePasswordHash(passwordEncoder.encode(newPassword));
+        users.incrementTokenVersion(userId);
+        refreshTokens.revokeAllForUser(userId, clock.instant(), RevokeReason.PASSWORD_CHANGED);
+        return issueTokens(user);
     }
 
     private TokenResponse issueTokens(User user) {
         Instant now = clock.instant();
         String refresh = tokenService.generateRefreshToken();
         refreshTokens.save(new RefreshToken(user.getId(), TokenService.hash(refresh), now, now.plus(props.refreshTokenTtl())));
-        return new TokenResponse(tokenService.createAccessToken(user), refresh, "Bearer",
+        int tokenVersion = users.findTokenVersion(user.getId());     // luôn đọc từ DB, không tin giá trị trong entity
+        return new TokenResponse(tokenService.createAccessToken(user, tokenVersion), refresh, "Bearer",
                 props.accessTokenTtl().toSeconds());
     }
 }

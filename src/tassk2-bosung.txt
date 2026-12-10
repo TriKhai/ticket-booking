@@ -1,0 +1,50 @@
+Bước 0: Chạy test trước (khoảng 5 phút)
+
+./run-test.sh verify
+Doc ghi 81/81 pass. Nếu bạn chạy cũng xanh thì không cần soi kỹ code "đường thẳng" (controller, DTO), chỉ tập trung vào logic khó.
+
+Bước 1: Migration V7__admin_and_account.sql (đọc đầu tiên)
+
+Sau khi Flyway đã chạy V7 thì không sửa file này được nữa, nên phải chắc chắn trước.
+- categories.id ... START WITH 6: seed ở V3__catalog.sql:16 có đúng max id = 5 không?
+- CHECK revoke_reason có khớp đủ các giá trị trong enum RevokeReason.java không?
+- password_reset_tokens: chỉ lưu hash, có ON DELETE CASCADE.
+
+Bước 2: Security / 401–403 (rủi ro cao nhất, ảnh hưởng mọi API)
+
+Đọc theo thứ tự này, vì file sau dùng file trước:
+1. common/security/AuthErrorCodes
+2. auth/TokenVersionValidator: ghi mã lỗi vào OAuth2Error
+3. common/security/ProblemAuthenticationEntryPoint (80 dòng): đi dọc cause chain theo thứ tự ưu tiên, giữ header WWW-Authenticate
+4. ProblemAccessDeniedHandler, ProblemJson
+5. SecurityConfig: kiểm tra các endpoint mới (/auth/forgot-password, /auth/reset-password, GET /venues/{id}) có được permitAll đúng không, và không mở thừa chỗ nào.
+
+Đối chiếu với AuthErrorCodesIntegrationTest.
+
+Bước 3: Luồng tài khoản (bảo mật)
+
+1. auth/PasswordResetService: email không tồn tại vẫn trả 204, có SELECT … FOR UPDATE, token chỉ dùng 1 lần, xoá link cũ khi xin link mới
+2. PasswordResetMailer: @TransactionalEventListener, và không log token
+3. AuthService.changePassword: đổi mật khẩu xong có thu hồi phiên không?
+4. UserAdminService (khoá user) → UserEnabledChanged → SessionRevocationListener.onEnabledChanged: admin có tự khoá chính mình được không? (USER_NOT_MODIFIABLE)
+
+Đối chiếu với AccountIntegrationTest và AdminConsoleIntegrationTest.
+
+Bước 4: Logic nghiệp vụ ở module event
+
+1. CatalogService (file đổi nhiều nhất, +132 dòng): requireVenue(id, current) / requireCategories(ids, current) xử lý trường hợp đã ẩn
+2. OrganizerEventService: deleteTicketType (isUntouched), deleteDraft (thứ tự xoá, có kiểm tra đúng owner và đúng status DRAFT không)
+3. AdminEventService.search: có tránh được N+1 không
+4. StaffAssignmentService: STAFF chỉ xem được sự kiện được giao cho mình
+
+Bước 5: Lướt nhanh (rủi ro thấp)
+
+Controller, DTO, *Sđúng không.
+
+Bước 6: Breaking change (mục 3 của doc)
+
+GET /venues đổi từ mảng sang trang. Nhớ cập nhật Bruno và FE trước khi merge.
+
+---
+
+Mẹo để nhanh: ở mỗi bước, mở file test tương ứng trước file code. Test cho biết hành vi mong muốn, sau đó chỉ cần xem code có làm đúng như vậy không và còn case nào test chưa phủ.

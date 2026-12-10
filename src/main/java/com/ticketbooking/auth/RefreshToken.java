@@ -2,6 +2,8 @@ package com.ticketbooking.auth;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -30,6 +32,10 @@ class RefreshToken {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "revoke_reason", length = 20)
+    private RevokeReason revokeReason;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -56,9 +62,15 @@ class RefreshToken {
         return !expiresAt.isAfter(now);
     }
 
-    void revoke(Instant now) {
+    /** Token đã từng được đổi lấy token mới: gửi lại lần nữa là dấu hiệu bị đánh cắp. */
+    boolean wasRotated() {
+        return revokeReason == RevokeReason.ROTATED;
+    }
+
+    void revoke(Instant now, RevokeReason reason) {
         if (revokedAt == null) {
             revokedAt = now;
+            revokeReason = reason;
         }
     }
 }

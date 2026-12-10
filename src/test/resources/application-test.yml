@@ -2,3 +2,16 @@ app:
   jwt:
     # Chỉ dùng cho test.
     secret: dGVzdC1vbmx5LXNlY3JldC10ZXN0LW9ubHktc2VjcmV0LTEyMzQ1Njc4OTA=
+  
+  
+  scheduling:
+    enabled: false              # trong test: gọi job bằng tay, không để nó tự chạy xen vào
+  
+  payment:
+    vnpay:                      # giá trị giả cho test: test tự ký callback bằng đúng secret này
+      tmn-code: TESTTMN1
+      hash-secret: TEST_HASH_SECRET_ONLY_FOR_TESTS
+      pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+      return-url: http://localhost:5173/payment/return
+  ticket:
+    signing-secret: test-only-ticket-signing-secret-0123456789

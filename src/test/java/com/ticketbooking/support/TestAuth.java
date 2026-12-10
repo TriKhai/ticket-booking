@@ -45,6 +45,10 @@ public class TestAuth {
         return withRole("ADMIN");
     }
 
+    public TestUser staff() throws Exception {
+        return withRole("STAFF");
+    }
+
     /** API đăng ký luôn tạo CUSTOMER, nên đổi role thẳng trong DB rồi đăng nhập lại để JWT mang role mới. */
     private TestUser withRole(String role) throws Exception {
         TestUser user = register(uniqueEmail());

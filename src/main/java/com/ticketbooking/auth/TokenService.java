@@ -34,7 +34,7 @@ class TokenService {
     }
 
     /** Access token ngắn hạn; subject là userId (không đổi) thay vì username/email (có thể đổi). */
-    String createAccessToken(User user) {
+    String createAccessToken(User user, int tokenVersion) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(props.issuer())
@@ -42,6 +42,7 @@ class TokenService {
                 .issuedAt(now)
                 .expiresAt(now.plus(props.accessTokenTtl()))
                 .claim("roles", List.of(user.getRole().name()))
+                .claim(TokenVersionValidator.CLAIM, tokenVersion)
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
